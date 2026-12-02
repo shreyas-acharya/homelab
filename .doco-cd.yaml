@@ -1,0 +1,7 @@
+name: homelab
+working_dir: apps
+auto_discovery:
+  enabled: true
+  depth: 1
+  delete: true
+  remove_volumes: true
