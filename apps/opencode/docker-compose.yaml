@@ -1,0 +1,29 @@
+network:
+  proxy:
+    external: true
+
+services:
+  opencode:
+    image: ghcr.io/anomalyco/opencode:latest
+    container_name: opencode
+    restart: unless-stopped
+    command: ["serve", "--hostname", "0.0.0.0", "--port", "4096"]
+    expose:
+      - "4096"
+    environment:
+      - OPENCODE_PASSWORD=your-strong-password
+    volumes:
+      - opencode-data:/root/.local/share/opencode
+      - opencode-config:/root/.config/opencode
+      - opencode-workspace:/workspace
+    working_dir: /workspace
+    networks:
+      - proxy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.opencode.rule=Host(`opencode.lab.cachd.in`)"
+      - "traefik.http.routers.opencode.tls=true"
+      - "traefik.http.routers.opencode.entrypoints=websecure"
+      - "traefik.http.services.opencode.loadbalancer.server.port=4096"
+
+
