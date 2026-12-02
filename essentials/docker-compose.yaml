@@ -1,0 +1,97 @@
+networks:
+  proxy:
+    name: proxy
+    driver: bridge
+
+services:
+  tailscale:
+    image: tailscale/tailscale:latest
+    container_name: tailscale
+    hostname: lab
+    networks:
+      - proxy
+    environment:
+      - TS_AUTHKEY=${TAILSCALE_AUTH_KEY}
+      - TS_STATE_DIR=/var/lib/tailscale
+      - TS_USERSPACE=false
+    volumes:
+      - ./tailscale/mnt/state:/var/lib/tailscale
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    cap_add:
+      - net_admin
+      - net_raw
+    restart: always
+    ports:
+      - "443:443"
+      - "53:53/udp"
+      - "53:53/tcp"
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.dns.rule=Host(`dns.lab.cachd.in`)"
+      - "traefik.http.routers.dns.entrypoints=websecure"
+      - "traefik.http.routers.dns.tls=true"
+      - "traefik.http.services.dns.loadbalancer.server.port=5380"
+      - "traefik.http.routers.gateway.rule=Host(`gateway.lab.cachd.in`)"
+      - "traefik.http.routers.gateway.entrypoints=websecure"
+      - "traefik.http.routers.gateway.service=api@internal"
+      - "traefik.http.routers.gateway.tls=true"
+
+  traefik:
+    container_name: traefik
+    image: traefik:latest
+    restart: always
+    network_mode: service:tailscale
+    volumes:
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+      - ./traefik/config:/config:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+    command:
+      - "--configFile=/config/config.yaml"
+
+  technitium:
+    container_name: technitium
+    image: docker.io/technitium/dns-server:latest
+    restart: always
+    network_mode: service:tailscale
+    environment:
+      - DNS_SERVER_DOMAIN=dns.lab.cachd.in
+      - DNS_SERVER_ADMIN_PASSWORD=${ADMIN_PASSWORD}
+      - DNS_SERVER_PREFER_IPV6=true
+      - DNS_SERVER_WEB_SERVICE_HTTP_PORT=5380
+      - DNS_SERVER_WEB_SERVICE_ENABLE_HTTPS=false
+      - DNS_SERVER_LOG_FOLDER_PATH=/var/log/technitium/dns
+      - DNS_SERVER_LOG_MAX_LOG_FILE_DAYS=90
+      - DNS_SERVER_STATS_MAX_STAT_FILE_DAYS=90
+    volumes:
+      - ./technitium/mnt/config:/etc/dns
+      - ./technitium/mnt/logs:/var/log/technitium/dns
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://127.0.0.1:5380/api/dnsClient/healthCheck | grep '\"status\":\"ok\"'"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    sysctls:
+      - net.ipv4.ip_local_port_range=1024 65535
+
+  doco-cd:
+    container_name: doco-cd
+    image: ghcr.io/kimdre/doco-cd:latest
+    restart: always
+    environment:
+      TZ: Asia/Kolkata
+      POLL_CONFIG: |
+        - url: https://github.com/shreyas-acharya/homelab.git
+          reference: main
+          interval: 180
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./doco-cd/mnt/data:/data
+    cap_drop:
+      - ALL
+    healthcheck: # runs the image's built-in /healthcheck command
+      start_period: 15s
+      interval: 30s
+      timeout: 5s
+      retries: 3

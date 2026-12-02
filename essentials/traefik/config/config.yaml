@@ -1,0 +1,19 @@
+providers:
+  file:
+    filename: /config/tls.yaml
+  docker:
+    exposedByDefault: false
+    network: proxy
+
+entrypoints:
+  websecure:
+    address:  ":443"
+    http:
+      tls: true
+
+api:
+  dashboard: true
+  insecure: false
+
+log:
+  level: INFO

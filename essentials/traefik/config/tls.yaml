@@ -1,0 +1,4 @@
+tls:
+  certificates:
+    - certFile: /etc/letsencrypt/live/lab.cachd.in/fullchain.pem
+      keyFile: /etc/letsencrypt/live/lab.cachd.in/privkey.pem
