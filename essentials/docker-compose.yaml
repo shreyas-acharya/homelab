@@ -36,6 +36,14 @@ services:
       - "traefik.http.routers.gateway.entrypoints=websecure"
       - "traefik.http.routers.gateway.service=api@internal"
       - "traefik.http.routers.gateway.tls=true"
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+        reservations:
+          cpus: '0.1'
+          memory: 64M
 
   traefik:
     container_name: traefik
@@ -48,6 +56,14 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
     command:
       - "--configFile=/config/config.yaml"
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+        reservations:
+          cpus: '0.1'
+          memory: 128M
 
   technitium:
     container_name: technitium
@@ -74,6 +90,14 @@ services:
       start_period: 10s
     sysctls:
       - net.ipv4.ip_local_port_range=1024 65535
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512M
+        reservations:
+          cpus: '0.25'
+          memory: 256M
 
   doco-cd:
     container_name: doco-cd
@@ -95,3 +119,11 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+        reservations:
+          cpus: '0.05'
+          memory: 64M
