@@ -1,6 +1,11 @@
-network:
+networks:
   proxy:
     external: true
+
+volumes:
+  opencode-data:
+  opencode-config:
+  opencode-workspace:
 
 services:
   opencode:
